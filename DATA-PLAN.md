@@ -1,0 +1,312 @@
+# Data Plan
+
+## Context provenance
+- `RANTAU — Find your own way out.` (verbatim build request; brand name, tagline, palette #F5F2EA/#243B32/#242522/#89917A/#B96F50, DM Serif Display + DM Sans, and the full section list all come from the request)
+- `Somewhere out there, your next story begins.` / `Discover remarkable places, hidden corners, and unforgettable journeys across Indonesia.` (verbatim hero copy from the request)
+- Destination list, experience categories, and story titles are the exact examples named in the request (Raja Ampat, Labuan Bajo, Bromo, Ubud, Wakatobi, Yogyakarta, Sumba, Tana Toraja; Beach Escape, Mountain Adventure, Cultural Journey, Hidden Gems, Nature Retreat, Food & Local Life; “A Slower Morning in Ubud”, “Chasing the Last Light in Bromo”, “Beyond the Beaches of Sumba”).
+- Request explicitly forbids inventing factual claims presented as real-time data: budgets are labeled estimates (“estimasi”), stay/food picks are labeled examples (“contoh”), no ticket prices or opening hours are asserted.
+
+## Tested sources
+### Image search CLI (`/opt/hatch/bin/image-search`) — real photos of real places
+**Used by**: build-time asset download into `client/src/assets/` (imported by the client; no runtime host reads)
+**Test command**: `/opt/hatch/bin/image-search "Raja Ampat islands Indonesia aerial" --max-results 4` plus 13 further queries (Labuan Bajo/Pink Beach, Bromo sunrise, Ubud terraces, Wakatobi reef, Borobudur sunrise, Sumba horses, Tana Toraja tongkonan, Nusa Penida beach, Rinjani, Bali ceremony, jungle waterfall, jungle lodge, Yogyakarta night food, Komodo/Rinca, luwak coffee)
+**Sample output**: Raja Ampat → `https://cdn.generationvoyage.fr/2023/05/visiter-raja-ampat-indonesie.jpg` (aerial Wayag/Piaynemo karst islands, no text overlay); Pink Beach → `https://bestoftoursindonesia.com/wp-content/uploads/2025/12/pink-beach-1024x683.jpeg`; Bromo → `https://magnitude.jegtheme.com/magadventure/wp-content/uploads/sites/73/2021/12/mt-bromo-at-sunrise-indonesia--e1669340736986.jpg`; Toraja tongkonan → `http://yampu.com/wp-content/uploads/2016/02/Sulawesi-Toraja_2025.jpg`; Wakatobi reef diver → `http://originaltravel.assets.d3r.com/images/gallery/170568-diving-at-wakatobi.jpg`
+**Processing**: each chosen `media_url` is preflighted with `curl -fsSLI` (browser UA + cross-origin Referer) and downloaded once at build time; rejected if non-2xx, non-image magic, watermarked, or <~1000px on the long edge when a better candidate exists. AirPano results with visible “MAX GUZOVSKY AirPano” text are rejected in favor of the clean generationvoyage shot. Photos are stored as local assets and imported — never hot-linked at runtime.
+
+## Global expansion (2026-12-06 edit)
+- Typography per brief: Instrument Serif (display), Manrope (interface/body), IBM Plex Mono (editorial metadata) via Google Fonts in `theme.css`.
+- 14 new destinations added (Kyoto, Seoul, Ha Long Bay, Dolomites, Zermatt & Matterhorn, Santorini, Lofoten, Kirkjufell & South Coast Iceland, Marrakech, Cape Town, Banff & Moraine Lake, Machu Picchu & Cusco, Torres del Paine Patagonia, Queenstown), each with country, ISO code, continent, local currency code, time zone label, best-season months, editorial collections, and a culture note. Coordinates are the well-known published coordinates of each place. Budgets are editorial estimates in the local currency, labeled as estimates — no live prices.
+- Photos (image-search CLI, preflighted and downloaded into `client/src/assets/`): Dolomites/Seceda `https://ik.imagekit.io/o1ii39qvbi/tr:w-1920,q-90,f-auto/destinations/admin-region-it-trentino-alto-adige-sudtirol/31_g9ylbn_fetdjUJUW`; Lofoten `https://i.ontraport.com/224876.68d3eedc31dff933e0eea8f25c5b3cdf.JPEG`; Kyoto `https://www.superstock.com/cdn/1606/Download/1606-21999034.webp`; Patagonia `https://www.narumovement.com/__l5e/assets-v1/0c2af160-b961-4ca7-a9ac-aeed64271f8e/torres-del-paine.jpg`; Santorini `https://images.trvl-media.com/place/6051971/52aa813c-b147-4468-9e19-82051c2c2e79.jpg`; Zermatt `https://www.highlifeplus.com/wp-content/uploads/2022/02/shutterstock_314015915.jpg` (visually verified: clean, no watermark); Iceland/Kirkjufell `https://cdn.myportfolio.com/a1a734bc-36b9-47ef-9709-f720a9394e81/a5f0ebd0-7a78-44f6-9c7b-e8a704273ce2_rw_1920.jpg?h=65ebec1e8d4b3ffa077338f54200c814`; Marrakech `https://kikipatisse.fr/wp-content/uploads/2025/11/marche-marrakech.webp`; Cape Town `https://voyagesphilibert.fr/wp-content/uploads/2023/01/le-cap-afrique-du-sud-AdobeStock_437295317-J2.jpg` (visually verified clean); Machu Picchu `https://i.pinimg.com/originals/19/07/2d/19072d22e6c40973093ce52fff2bd73d.jpg`; Banff/Moraine Lake `https://eu-images.contentstack.com/v3/assets/blte218090c2a6fb1e2/blt03a9282029324ac6/61fb971e995e3f4ce9eb5311/kanada_alberta_moraine-lake-t-514773355.jpg?auto=webp&`; Queenstown `https://www.mer.org/wp-content/uploads/2019/01/5NZ-Queenstown.jpg`; Ha Long Bay `https://i.pinimg.com/originals/99/60/3e/99603ea9d006a0f81e1ee29972865e17.jpg`; Seoul `https://media1.thrillophilia.com/filestore/8zi0l9ixbswsfzpq0qdoyexomvca_215.jpg?w=1536&q=60&format=auto`.
+- World map: interactive `MapViewer` from `@hatch/space-sdk/map` on Explore (pins = catalog coordinates); static fallback `client/src/assets/world-map.jpg` generated at build time with the bundled `map_urls.mjs` static script (center [18,12], zoom 2, markers for all 45 destinations, attribution baked in + notices link rendered beneath).
+- Full country coverage (audit fix, 2026-12-06): 23 further destinations added so every country named in the brief has at least one full detail page (45 destinations, 38 countries, 6 continents): Chiang Mai TH, El Nido & Palawan PH, Jaipur IN, Pokhara NP, Singapura SG, Zhangjiajie CN, Paris FR, Edinburgh GB, Lisbon PT, Amsterdam NL, Barcelona ES, Kairo & Giza EG, Serengeti TZ, Maasai Mara KE, Sossusvlei NA, Grand Canyon US, Oaxaca MX, Arenal CR, Rio de Janeiro BR, El Calafate & Perito Moreno AR, Cartagena CO, Great Barrier Reef AU, Kepulauan Yasawa FJ. Photos (image-search CLI, preflighted, downloaded into `client/src/assets/`): Chiang Mai `https://siamgo.ru/journal/chiangmai.png`; Palawan `https://www.tour-edition.de/media/images/country/71/xxl_Indonesien_Insel Palawan_Miniloc_as_tour_1888881346_ie.jpeg`; Jaipur `https://i.pinimg.com/originals/7f/19/30/7f1930e9def1ca0d3f95c5c64979db16.jpg`; Pokhara `https://assets.mairdumont.de/images/original/0/s/4z/dh/photo-47261717.jpg`; Singapura `https://news.dotlah.com/wp-content/uploads/2020/06/singapore-bay.jpg`; Zhangjiajie `https://avatar-mountains.com/assets/img/hero.webp`; Paris `https://static.displate.com/1200x857/displate/2022-07-31/7dfec9ed36e0609a13a899bef5bdf9d2_97ae8cc57e65a919716394886d5dfba4.jpg`; Edinburgh `https://i.pinimg.com/originals/8a/2e/3e/8a2e3e95317b514c209ab0e52ba525f7.jpg`; Lisbon `https://images.pexels.com/photos/32954786/pexels-photo-32954786.jpeg?auto=compress&cs=tinysrgb&w=1600`; Amsterdam `https://images.contentstack.io/v3/assets/blt06f605a34f1194ff/blta0e04a12054c64ad/66bcca05f641a69b77abadf6/iStock-2159947297-Header_Desktop.jpg?format=webp&auto=avif&crop=16%3A9&quality=100&width=1440`; Barcelona `https://blooloop.com/wp-content/uploads/2021/03/sagrada-familia-552084_1920-1-1000x836.jpg`; Cairo `https://www.oxalisdessous.cz/files/clanky/2023/egypt-cairo-pyramids-of-giza.jpg`; Serengeti `https://blixentravel.com/wp-content/themes/BaseTheme/assets/images/destinations/tanzania/serengeti.webp`; Maasai Mara `https://media.travelnauts.nl/wordpress/medium_largewebp/kenia-masai-mara-leeuw-is-e9e08278.webp`; Sossusvlei `https://3pulse.com/uploads/photo/25/50/20/2018/11/09/e245806f32.jpg`; Grand Canyon `https://www.earthtrekkers.com/wp-content/uploads/2019/01/Best-South-Rim-Viewpoints.jpg.webp`; Oaxaca `https://www.hi-trip.world/images/oaxaca.png`; Arenal `https://res.cloudinary.com/djvactfsk/image/upload/v1/EXCHANGE/TOURS/PRODUCTION/flg3mxc51ijooypaxn5p.jpg`; Rio `https://vacation-talk.com/wp-content/uploads/2020/09/Rio-De-Janeiro.-Corcovado-mountain-with-statue-of-Christ-the-Redeemer.jpg.webp`; Perito Moreno `https://montenegrotravel.org/wp-content/uploads/2024/05/hans-jurgen-weinhardt-5RFMPufTKPA-unsplash.jpg`; Cartagena `https://d2vbr83hnyiux1.cloudfront.net/image/975050285728/image_pnido0ugn100v6cqjh043hte0l/-FJPG`; Great Barrier Reef `https://viajeslatitud40.com/wp-content/uploads/2016/l40/gran-barrera-de-coral0`; Fiji `https://i.pinimg.com/originals/2c/21/ee/2c21eede56236537770d5f9ebf14838e.jpg`. Rejected: an AI-generated Cartagena image (ChatGPT-sourced) per the brief's no-AI-illustration rule; watermark-risk stock previews for Palawan/Fiji replaced with editorial photos.
+- Language consistency (audit fix): ID-mode dictionary values for nav, buttons, and section titles are now Indonesian (Jelajahi, Destinasi, Cerita Perjalanan, Trip Saya, Destinasi Pilihan, Jelajahi berdasarkan Benua/Pengalaman, Inspirasi Perjalanan); the hero headline stays as the brief's verbatim English brand line in both modes, while the subheadline and search placeholder are translated in ID mode.
+- Trip planner: `trips.budget_currency` and `trip_items.kind` (activity/transport/stay/food) added via migration 0003. Budgets are stored and displayed in the user-chosen currency via Intl formatting — no conversion is performed or implied; the UI labels them as estimates in that currency.
+- Language: ID default, EN option (header toggle, persisted in localStorage). All interface chrome is dictionary-driven in `client/src/i18n.tsx`; long-form editorial content (destination essays, stories) remains authored in Indonesian.
+
+## Global destination database & search upgrade (2026-12-07 edit)
+- **Canonical catalog**: `server/src/catalog.ts` — a curated, GeoNames-shaped local dataset (no external API credentials are configured, and none are claimed): 115 countries (ISO code, Indonesian + English names, continent, capital, capital coordinates) and 303 places (slug, name, type — city/town/island/region/mountain/beach/national-park/landmark/cultural/nature — city, region, country code, lat/lng, popularity, aliases incl. local/native names, one factual note, optional editorialSlug), verified live via the `ensureCatalog` action (303 destinations, 115 countries, 239 regions, 938 aliases seeded). The structure is import-ready: a future GeoNames dump only has to map rows into `CatalogPlace`/`CatalogCountry`.
+- **Featured ≠ searchable**: the 45 editorial destinations with full guides remain in `client/src/data.ts`; catalog places with an `editorialSlug` link to them. All other places are discovery records with their own place pages (`client/src/views/Place.tsx`) — no invented prices, stays, or schedules.
+- **SQLite storage (server)**: migration `0004_global_catalog_and_db_hardening.sql` adds `users` (with the seeded default user id 1), `countries`, `regions`, `destinations`, `destination_aliases`, indexes on destinations(name/city/region/country_code/continent/popularity/featured), aliases(normalized_alias), countries(name/name_en), trip_items(trip_id), trips(user_id), a `trips.user_id` column, and a standalone FTS5 virtual table `destination_search`. The catalog is seeded lazily by `ensureCatalogSeeded` on first catalog action (and once via the `ensureCatalog` post-submit action) and then persists in `app.db` across restarts/redeploys; aliases + FTS rows are rebuilt whenever their counts drift from the catalog.
+- **Search**: server action `searchDestinations` runs FTS5 `MATCH` with prefix terms over normalized (accent-stripped) text, merges country matches with that country's top destinations as related results, and falls back to scored reads over the indexed tables (exact > prefix > contains > alias > country/region > edit-distance ≤ 2) if FTS5 is unavailable — the response reports which engine answered. The client mirror (`client/src/global.ts`, built from the same catalog module) powers instant suggestions in the search overlay (keyboard navigable, country rows + place rows with thumbnails/type) and the Explore page's Global Index section with load-more pagination; Explore cross-checks the query against the database action and shows loading/error/engine states honestly.
+- **Browse**: Destinations page gains a Browse-by-Country index (all catalog countries with capitals and place counts) that opens Explore filtered to that country, including its global-index places.
+- **Transactions**: `deleteTrip` and backup restore write via a single Drizzle `batch` (atomic); `createTripWithItem` creates a trip + first item with a compensating rollback if the item insert fails.
+- **Backup & recovery**: `exportBackup` returns the user's trips/items/saved slugs as JSON; `restoreBackup` re-imports it (slugs merged without duplicates, trips recreated with items in one batch each). File-level backup of the database itself (copying `app.db` with its WAL) is a deployment/platform operation — the artifact cannot copy its own database file from inside an action; that part requires deployment configuration and is not claimed as implemented in-app.
+- **Security**: the SQLite file is never exposed to the browser; all access goes through typed server actions with Zod-validated inputs. User data (trips, items, saved, newsletter) lives only in SQLite — no localStorage data storage (localStorage holds only the language preference).
+
+## Long-term data behavior
+- **Catalog**: the 8 destinations, 6 experiences, and 3 stories are fixed editorial content authored from the brief, held in a typed client data module; not user records, never rewritten at runtime.
+- **User records**: trips, itinerary items, and saved destinations persist in `ctx.db` (tables `trips`, `trip_items`, `saved_destinations`) via server actions — durable across devices, superseding the brief's localStorage prototype suggestion.
+- **Refresh policy**: none; no live external data. Newsletter signup stores the email in `ctx.db` with a success state.
+- **Ordering**: destinations by editorial `featuredRank`/popularity score; trips newest first; itinerary items by day then position.
+- **Time semantics**: trip dates are plain calendar dates (YYYY-MM-DD) chosen by the user, rendered as-is; no timezone conversion.
+
+## Rejected approaches
+- **Tried**: AirPano Raja Ampat shots (results 2–3)
+  **Why rejected**: visible photographer watermark text baked into the image.
+- **Tried**: localStorage for trips (as the brief's prototype note suggests)
+  **Why rejected**: the artifact has a real per-user database; server persistence is strictly better and still satisfies “tersimpan secara konsisten”.
+- **Tried**: Next.js routing
+  **Why rejected**: this surface is a React SPA in a sandboxed iframe; view state (home / explore / detail / stories / trips) is client-side state, which keeps deep interactions (filters, planner) instant.
+
+## Place photos for the full catalog (2026-12-07 fix)
+- **Problem**: only the 45 editorial destinations had photographs; the other 258 catalog places rendered as solid forest-green panels with an italic name (PlaceCard fallback) — visible in the user's screenshot for Gunung Fuji, Osaka, and Nara next to a correct Kyoto photo.
+- **Fix**: a real photograph of the place itself was sourced for all 258 non-editorial places via the image-search CLI (`/opt/hatch/bin/image-search`, English name + country query), preflighted with a browser UA and cross-origin Referer, downloaded once, verified as a real image (magic + dimensions), normalized to JPEG ≤1440px wide, and stored in `client/src/assets/places/<slug>.jpg`, imported by `client/src/place-images.ts` and wired through `client/src/global.ts` (`PLACE_IMAGES` fallback after the editorial image). The solid-panel fallback in `PlaceCard` was removed: every card, place hero, and search thumbnail now always renders the place's photo. All 258 were visually QA'd on contact sheets; 14 initial picks that were graphics, logos, maps, a movie poster, an illustration, or a neighbouring location (istanbul, bordeaux, manchester, mendoza, milan, mombasa, sicily, xian, nikko, bandung, koh-samui, phuket, rovaniemi, manuel-antonio) were replaced with verified photographs of the actual place and re-checked.
+- **Sources** (slug — chosen `media_url`, copied verbatim from the search results):
+  - abu-dhabi — `https://thefintechtimes.com/wp-content/uploads/2020/09/iStock-516988362-1.jpg`
+  - agra — `https://media.quizizz.com/_mdserver/main/_imgopt/_media/quizzes/b758aa17-eea5-42b8-a911-1d73e9246154`
+  - algarve — `https://relo.ai/wp-content/uploads/2024/02/Algarve-Portugal-2048x1311.jpg`
+  - amalfi-coast — `https://seepompeii.com/wp-content/uploads/2024/07/COSTIERA-AMALFITANA-.jpg`
+  - amazon-manaus — `https://www.thebrasilians.com/wp-content/uploads/2023/08/amazonia.jpg`
+  - amboseli — `https://cdn2.rhinoafrica.com/thumbnails/media/_en/destinations/root/africa/east-africa/kenya/eastern-kenya/amboseli-national-park/_img/2022/55168/image-thumb__55168__background-cover/african-elephant-in-amboseli-national-park-with-kilimanjaro-in-the-background-AdobeStock_251313330.21423f52.jpg`
+  - angkor — `https://angkorgogo.jp/img/OGP-20250815-145041.jpg`
+  - annecy — `https://a.storyblok.com/f/50406/2048x1536/8f2a961731/fr-annecy-1322494347.jpg/m/1280x0/filters:format(webp):quality(70)`
+  - antalya — `https://visaliv.s3.ap-south-1.amazonaws.com/Antalya-Turkiye.jpg`
+  - antigua-guatemala — `https://img.spies.dk/image/upload/dam-upload/Region/Antigua%20and%20Barbuda/AG_Antigua_naaa1adeso_00005.jpg`
+  - arequipa — `https://www.dgvtravel.com/uploads/bf/2b/arequipa-per%C3%B9.jpg`
+  - aswan — `https://uniglobephillipstravel.com/content/canva_day4_aswan-20251211114123.jpg`
+  - atacama — `https://storage.ning.com/topology/rest/1.0/file/get/11021247093?profile=original`
+  - athens — `https://www.insightvacations.com/media/1rpdduae/greece-guided-tours-travel-guide.jpg`
+  - auckland — `https://bluefuse-website-prod.s3.eu-west-2.amazonaws.com/auckland_scene_3_1_mobile_97f008290b.jpg`
+  - ayutthaya — `https://thairpg.com/wp-content/uploads/2022/11/20160208174934_0-1536x864.jpg`
+  - bagan — `https://journeytheplanet.com/wp-content/uploads/asia-myanmar-bagan-01.jpg`
+  - bali — `https://cdn-lovebali.baliprov.go.id/photo.jpg`
+  - bandung — `https://ik.trn.asia/uploads/2025/01/1738297381511.jpeg`
+  - bangkok — `https://image.makewebeasy.net/makeweb/crop/H7KDwyzY7/Location/Bangkok_header.jpg?v=202405291424&x=0&y=0&w=1280&h=574&rw=1080`
+  - bariloche — `https://moebiustravel.com/verImagen/images/1600112803ciudad-de-bariloche_48063446727_o.jpg/662/1366/images/1600112803ciudad-de-bariloche_48063446727_o.jpg`
+  - bath — `https://www.pallet2ship.co.uk/images/quote-countries/quotebg-bath.jpg`
+  - beijing — `https://static.verychic.com/images/OrchTO_474311/fr/desktop/beijing.jpg`
+  - belitung — `https://wiotto.com/backend/webcontent/kcfinder/upload/images/belitung-island-in-indonesia-3.jpg`
+  - bergen — `https://assets.airtrfx.com/cdn-cgi/image/height=500,quality=85,format=auto/https://media.jtdwjcwq6f4wp4ce.com/oa/cities/BGO_bergen.jpg`
+  - berlin — `https://images.prismic.io/spa-static-pages/615822cb-fc90-4759-bef8-e36dce2cbfa5_berlin.jpg?auto=compress`
+  - bogota — `https://static.verychic.com/images/OrchTO_297428/fr/desktop/iStock1453256961_1.jpg`
+  - bohol — `https://www.otptravel.hu/userfiles/Inspiraciok/Fulop-szigetek/03-Fulop-szigetek-Chocolate-hills-AdobeStock_83872920-1920px.jpeg`
+  - bora-bora — `https://i.natgeofe.com/n/9cdf3188-e402-4d3c-8d88-e079d7a0ebfb/whatsnewcruise5.jpg?w=1436&`
+  - boracay — `https://images.trvl-media.com/place/6173385/a8bcec27-7a90-4ebc-82ce-2ad44ecc105b.jpg?impolicy=fcrop&w=900&h=506&q=mediumHigh`
+  - bordeaux — `https://storage.googleapis.com/cdn-af-bordeaux-site-20/production/2025/05/vue-bordeaux.jpg`
+  - boston — `https://www.bu.edu/home/img/crop-24-1159-CAMPUSSTOCK-015-1024x684.jpg`
+  - brisbane — `https://www.cromwellpropertygroup.com/wp-content/uploads/sites/3/2023/09/cfm_hero_header_about.webp`
+  - bruges — `https://www.rssc.com:443/sites/default/files/Bruges_1024x600_Tablet.jpg`
+  - brussels — `https://media.nomadicmatt.com/2023/royalpalacebrussels.jpg`
+  - budapest — `https://www.aep-digital.com/wp-content/uploads/2019/09/budapest-1024x614.jpg`
+  - buenos-aires — `https://loveincstatic.blob.core.windows.net/loveexploring/2020/Buenos-Aires-travel-guide/teatro-colon-buenos-aires.jpg`
+  - bukhara — `https://www.lernidee.de/files/buchara_usbekistan_-javarman_fotolia_x.jpg`
+  - busan — `https://ik.imagekit.io/tvlk/blog/2021/10/du-lich-busan-1-1024x651.jpg?tr=dpr-2,w-675`
+  - cambridge — `https://www.iqgeo.com/hubfs/Cambridge%20Banner.jpg`
+  - cancun — `https://www.worldatlas.com/r/w1200-q80/upload/94/49/83/cancun-mexico-jdross75.jpg`
+  - cappadocia — `https://acenta360.fra1.cdn.digitaloceanspaces.com/6a9ad79b8ee98.webp`
+  - cebu — `https://www.exclusivetravel.co/destinations/asia/philippines/cebu/originals/cebu-city.jpg`
+  - chamonix — `https://www.annecy-ville.fr/wp-content/uploads/2023/09/chamonix-mont-blanc-france-2022-12-16-11-46-28-utc.jpg`
+  - chefchaouen — `https://n3.nameocean.net/smallvoyage/cache/0c/6f/0c6f3953372dbb3a26e53e9b15216988.webp`
+  - chengdu — `https://avatars.mds.yandex.net/i?id=20e3191f7c349557c46403dddac9c0b4_l-5232923-images-thumbs&n=13`
+  - chicago — `https://www.tpgmllc.com/assets/landing-chicago-1920-DBqcQw9M.webp`
+  - chitwan — `https://levinlytravels.sgp1.cdn.digitaloceanspaces.com/tours/1768132886360-chitwan-national-park.jpg`
+  - christchurch — `https://www.datocms-assets.com/126788/1718082978-1280px-christchurch_city.jpg`
+  - cinque-terre — `https://irp.cdn-website.com/027be1b8/dms3rep/multi/opt/Cinque+Terre+%281%29-2880w.jpg`
+  - cliffs-of-moher — `https://framerusercontent.com/images/0sw5hM33k4onVgeR8v96IYJarg.webp?width=2400&height=1500`
+  - copenhagen — `https://project-bloom.s3.eu-west-2.amazonaws.com/large_copenhagen_baa33ed025.jpg`
+  - crete — `https://www.destinationcrete.gr//wp-content/uploads/2021/04/voulismeni-lake-gm.jpg`
+  - cusco — `https://cdn.prod.website-files.com/60282c03834bd188bf70e2da/666ba5ed157801b1daec9381_Peru_Cusco_2400-p-1080.jpg`
+  - da-nang — `https://img.avianexperiences.com/destinations/b8096fe9-8e65-459b-bcbf-6a0720b2d9c2`
+  - danau-toba — `https://i.pinimg.com/originals/85/b1/11/85b11148bee29634d47c184296ddee27.jpg`
+  - delhi — `https://d2vbr83hnyiux1.cloudfront.net/image/975050285728/image_o6tl5mera11gt6aa9l9phc8d6t/-FWEBP`
+  - dubai — `https://upload.wikimedia.org/wikipedia/en/thumb/c/c7/Burj_Khalifa_2021.jpg/1280px-Burj_Khalifa_2021.jpg`
+  - dublin — `https://assets-eu-01.kc-usercontent.com:443/aa24ba70-9a12-01ae-259b-7ef588a0b2ef/1d0726a4-ac03-437f-a971-c7375e549b76/Hapenny-Bridge-Dublin.jpg?w=1180&h=664&fm=jpg&fit=crop`
+  - dubrovnik — `https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=1024,h=434,fit=crop/m5KM0ODelJFwOJOW/dubrovnik-YNq2P66RZvS5VXQQ.jpg`
+  - easter-island — `https://www.ecestaticos.com/image/clipping/dbd41fda9b8275e22a77d2f9579374bd/lo-que-pensabamos-sobre-la-isla-de-pascua-es-falso-que-causo-de-verdad-su-extincion.jpg`
+  - ella — `https://101experiences.com/countries/sri-lanka/experiences/nine-arches-bridge/img1.jpg?v=2026-08-18-sri-lanka-launch`
+  - essaouira — `https://top10essaouira.com/wp-content/uploads/2026/08/image-136.jpg`
+  - etosha — `https://bwmfufrbhjkiifwlawul.supabase.co/storage/v1/object/public/hero-bento/destinations/og-etosha.png`
+  - fes — `https://alif-fes.com/images/main-slider/fes2.jpg`
+  - florence — `https://static.camp-fire.jp/uploads/user/profile_image/5645521/florence-1655830_1280.jpg?ixlib=rails-2.1.4&auto=format`
+  - fukuoka — `https://misti.mit.edu/sites/default/files/styles/hero_home_desktop/public/2021-08/fukuoka-japan-skyline-psv99rd.jpg?h=7e45ed25&itok=-dCG3ePg`
+  - galapagos — `https://photos.smugmug.com/South-America/Ecuador/The-Galapagos-Islands/i-TzhHK6q/1/fcc44623/X3/IMG_0783-X3.jpg`
+  - gangneung — `https://goway-cms-files.s3.ca-central-1.amazonaws.com/production/hero/south_korea_gangneung_gyeongpo_beach_AdobeStock_355321609.jpeg?VersionId=mYes8vLo67CiTIUjKZbIB4aegeC6f7dr`
+  - garden-route — `https://peaksofafrica.co.za/cdn/shop/files/garden-route.jpg?v=1704524738&width=1445`
+  - geirangerfjord — `https://trips.traveldiv.com/wp-content/uploads/2025/03/Geiranger-Fjord-Norway.jpg`
+  - giethoorn — `https://i.natgeofe.com/n/6ba5ae9f-61e7-4fce-848e-137a3506abab/houses-giethoorn-holland.jpg`
+  - goa — `https://www.incrediblegoa.org/wp-content/uploads/2023/03/Church-of-St.-Anne.jpg`
+  - granada — `https://www.spain.info/export/sites/segtur/.content/imagenes/cabeceras-grandes/andalucia/alhambra-granada-20044065-istock.jpg_1224728085.jpg`
+  - great-wall — `https://v1.padlet.pics/1/image?t=c_lfill,dpr_1,f_auto,g_auto,h_1080,q_auto:best,w_1920&url=https%3A%2F%2Felvis.padletcdn.com%2F1%2Ffetch%2Fe_in%2Fpixabay.com%2Fget%2Fg3601ceaa9a7be8349f30c6188730fbecf822b2fab5ee9683940a85bd22645c3b25cb4cfe674a46a245b0394f82b1907b.jpg`
+  - guanajuato — `https://simapag.gob.mx/wp-content/uploads/2023/11/Guanajuato_Portada.png`
+  - guatape — `https://planestours.com/wp-content/uploads/2024/10/guatape-tours.jpg`
+  - guilin — `https://d2rdhxfof4qmbb.cloudfront.net/wp-content/uploads/20190419174701/China-Guilin-Messire-mountain-scenery.jpg`
+  - gyeongju — `https://media.audleytravel.com/-/media/images/home/north-asia-and-russia/south-korea/places/ss_2389462073_gyeongju_heritage_site_3000x1000.jpg?q=60&w=1920&h=685`
+  - hakone — `https://media.audleytravel.com/-/media/images/home/north-asia-and-russia/japan/itineraries/gi_526427135_hakone_national_park_3000x1000.webp?q=60&w=1920&h=685`
+  - hallstatt — `https://i.pinimg.com/originals/b4/50/17/b4501778f675a854b37a5dfeebe3fc91.jpg`
+  - hamburg — `https://www.danceflavors.com/wp-content/uploads/2022/09/cityscape-of-hamburg-2021-12-09-11-04-02-utc-1920x1080.jpg`
+  - hangzhou — `https://cdn.localguidesworld.com/places/5925/photos/cn/medium/hangzhou-456c0f3b-491315.jpg`
+  - hanoi — `https://localvietnam.com/wp-content/uploads/2025/07/hanoi-old-quarter-1-1024x683.jpg`
+  - havana — `https://www.gearpatrol.com/wp-content/uploads/sites/2/2016/03/Cuba-SPG-Gear-Patrol-Lead-Full-jpg.webp`
+  - helsinki — `https://ja.wikiarchitecture.com/wp-content/uploads/2016/10/Helsinki-1920x800.jpg`
+  - hiroshima — `https://japanjourneys.jp/wp-content/uploads/2020/01/hiroshima-peace-memorial-park-retouched-4-of-13.jpg`
+  - ho-chi-minh-city — `https://cdn0-production-images-kly.akamaized.net/doNjeWU4oxXiKOujeyJ_vPj0DtM=/1200x675/smart/filters:quality(75):strip_icc():format(jpeg)/kly-media-production/medias/4828679/original/077078200_1715419969-171875547.jpg`
+  - hobart — `https://s3.tasmania.com/website/wp-content/uploads/2025/03/28143652/freycinet-national-park-1809x815-1.jpg`
+  - hoi-an — `https://theterribletourguide.com/wp-content/uploads/2019/10/Hoi-An-Vietnam-Travel-Guide.jpg`
+  - hong-kong — `https://www.nationsonline.org/gallery/Hong-Kong/Hong-Kong-skyline-at-night.jpg`
+  - honolulu — `https://assets.airtrfx.com/media-em/ua/UA-airTRFX-honolulu.jpg`
+  - iguazu — `https://pfxzpmicgxgaztjffwtt.supabase.co/storage/v1/object/public/landing-page-images/landing-pages/1752856085719-kb1byik01eo.jpg`
+  - ijen — `https://www.indonesia.travel/link/42f3cec9be8c40d1a2e94c9f81024c82.aspx`
+  - incheon — `https://d1zhm04qow0rci.cloudfront.net/img/country/South-Korea/Incheon-Art-Platform/img_00.jpg?format=auto&width=1280&quality=75`
+  - interlaken — `https://gobustrips.com/uploads/0000/6/2025/02/19/switzerland-interlaken.jpg`
+  - isle-of-skye — `https://irishtoursforyou.com/wp-content/uploads/2026/01/isle-of-skye-scotland-scaled-1.jpg`
+  - istanbul — `https://cdn5.travelconline.com/unsafe/fit-in/2000x0/filters:quality(75)/https%3A%2F%2Ftr2storage.blob.core.windows.net%2Factivities%2FgiCPXEAiOZjSb6OM5J-tNzVkPzRasbB4hj.jpeg`
+  - jakarta — `https://www.indonesia.travel/link/b3bcb9e7e8c94f0885f3b6c013dd93ff.aspx`
+  - jeju — `https://mnptravel.co.nz/wp-content/uploads/2024/06/Jeju-si-2048x645.jpg`
+  - jeonju — `https://static.tildacdn.net/tild6134-6134-4531-a637-373336353265/zeyn-og-jeonju-v1.png`
+  - jerusalem — `https://www.sporcle.com/blog/wp-content/uploads/2018/05/1-58.jpg`
+  - jiufen — `https://vj-prod-website-cms.s3.ap-southeast-1.amazonaws.com/agd-1754537850909.jpg`
+  - johannesburg — `https://mytravel.seflasystem.it/Documents/velabus/viaggi/9095/Sud_Africa_-_Johannesburg.jpg`
+  - jokulsarlon — `https://my-make-bucket.s3.eu-north-1.amazonaws.com/Photos/uc8o9bp4gl8ksctgxhi2.webp`
+  - kanazawa — `https://cdn.tprofile.com/content/Regions/9994530_kanazawa-/GALLERY_53cf56_kanazawa-_1.jpg`
+  - kathmandu — `https://media.voicemap.me/public/cities/images/000/000/418/original/Kathmandu.jpg`
+  - kazbegi — `https://my-make-bucket.s3.eu-north-1.amazonaws.com/Photos/mpcwcnh6yccrjgunfa2q.webp`
+  - kerala — `https://www.wellness.keralaayurveda.us/courses/wp-content/uploads/sites/10/2023/12/IndiaImmersion2024-Backwaters-1.jpg`
+  - kigali — `https://www.nrdcompanies.com/app/uploads/2022/10/rwandakigali-2048x1367.jpeg`
+  - kilimanjaro — `https://www.pizpalu.no/wp-content/uploads/2017/05/kilimanjaro-small-1500x630.png`
+  - kobe — `https://www.feel-kobe.jp/lsc/upfile/spot/0000/1008/1008_1_l.jpg`
+  - koh-samui — `https://img.traveltriangle.com/blog/wp-content/uploads/2026/08/Koh-Samui-in-September-1024x559.png`
+  - krabi — `https://d21ieg68xh2h8z.cloudfront.net/images/krabi_bangkok_1700_700.jpeg`
+  - krakow — `https://userscontent2.emaze.com/images/afaf605c-5b29-4e91-9d79-e4a32a72fc90/544cc2db091b93834a1a0350a18b9719.jpg`
+  - kruger — `https://falconsafaris.com/images/kruger-whtexprnc-fig-1.jpg`
+  - kuala-lumpur — `https://kliqinteractive.com//wp-content/uploads/2025/12/kliq_kl_apac_contact.webp`
+  - lake-atitlan — `https://www.odysseytraveller.com/app/uploads/2026/08/10-journey-through-central-america-lake-atitlan-guatemala.jpg`
+  - lake-baikal — `https://www.carpemundi.com.br/wp-content/uploads/2022/10/lake-baikal-russia.jpg.webp`
+  - lake-como — `https://velochallenge.dk/wp-content/uploads/2026/01/Como.webp`
+  - lake-titicaca — `https://worldwidequest.com/wp-content/uploads/2026/05/Titicaca-Lake-near-Puno-scaled.jpg`
+  - lalibela — `https://travel.paarunga.com/wp-content/uploads/2026/10/featured-ethiopia-travel-guide-addis-ababa-lalibela.webp`
+  - langkawi — `https://www.mustseespots.com/img/malaysia/langkawi-island.jpg`
+  - las-vegas — `https://assets.simpleviewcms.com/simpleview/image/upload/c_limit,h_1200,q_75,w_1200/v1/clients/lasvegas/RR_LVCVA_Strip_Caesars_Bellagio_Paris_SM_1__704abf3c-7d0a-4d56-ae67-3167dc7784b4.jpg`
+  - lauterbrunnen — `https://d2j2uxe7jasn0r.cloudfront.net/thumbnails/video/S_C7NCaLhliljb4kc/videoblocks-lauterbrunnen-23b-z62-05b-4k_rqnh7v0wex_thumbnail-1080_11.png`
+  - lijiang — `https://www.sawadee.be/media/2puoc2d1/main_lijiang.jpg?width=1024&v=1dcc7eb5bbc2090`
+  - lima — `https://www.tierrasvivas.com/img/capital-of-peru-06-1076.jpg`
+  - liverpool — `https://cdn.prod.website-files.com/66881eaad6646b8380745ee8/66881eaad6646b83807477ae_63499f8e92ab8848e1ea3e19_6091a6a881b2a9a8f945ef4e_omniatlas-uk-05.webp`
+  - lombok — `https://www.indonesia.travel/link/226584bc2b7d423cae03c47de4c5afe0.aspx`
+  - london — `https://www.visitlondon.com/-/media/images/london/visit/things-to-do/sightseeing/london-attractions/tower-bridge/tower-bridge-sunrise1920x1080.png?h=1080&w=1920&rev=c09a08cd9a6f4b5482cedca28a0d2f42&hash=878ECEA506BDD605929FE698A1E24C57`
+  - los-angeles — `https://www.digitalsilk.com/wp-content/uploads/2026/09/los-angeles.jpg.webp`
+  - luang-prabang — `https://siamtur.com/wp-content/uploads/2026/03/laos-turu-2.jpg`
+  - lucerne — `https://media.myswitzerland.com/image/fetch/c_lfill,g_auto,w_3200,h_1800/f_auto,q_80,fl_keep_iptc/https://www.myswitzerland.com/-/media/celum%20connect/2024/07/03/11/34/50/lucerne-aerial-panorama.jpg`
+  - luxor — `https://admin.afroasiantravel.com/photos/egypt/blog/luxor/temple-of-luxor-afro-asian-travel.webp`
+  - lyon — `https://admin.expatica.com/fr/wp-content/uploads/sites/5/2023/11/cost-of-living-in-france.jpg`
+  - madeira — `https://www.portugal.net/en/wp-content/uploads/sites/107/madeira.jpg`
+  - madrid — `https://cdn.jacksflightclub.com/id/e6996029de20a5c2cae0194fc9df1cc566a4b5d2?width=3840&optimization=75`
+  - makassar — `https://khiri.com/wp-content/uploads/2023/12/AdobeStock_354762997-scaled.jpeg`
+  - malacca — `https://www.tusktravel.com.mx/blog/wp-content/uploads/2020/04/Malacca-in-Malaysia-1536x1024.jpg`
+  - malang — `https://wiotto.com/backend/webcontent/kcfinder/upload/images/malang-in-east-java-8.jpg`
+  - maldives — `https://visitmaldives.s3.amazonaws.com/KyYj9wPd/c/s7paduog-shareable_image.jpg`
+  - mallorca — `https://www.nomads-travel-guide.com/wp-content/uploads/2020/03/Palma-cathedral-Mallorca-1.jpg`
+  - manado — `https://www.civitatis.com/f/indonesia/manado/manado.jpg`
+  - manchester — `https://d1rudc901q2jd2.cloudfront.net/manchesterluncheonclub/wp-content/uploads/2023/03/13103633/Manchester-Skyline-panoramic.c16535-3-1.jpg`
+  - manila — `https://www.funtravelexperts.com.au/media/static/resources/img/ericbeltran-1.jpg`
+  - manuel-antonio — `https://a.storyblok.com/f/53624/1600x720/2231856e41/gtc_manuel_antonia_beach_costa_rica.jpg/m/1600x720`
+  - marseille — `https://www.projectexpedition.com/files/location-wide/france-marseille.jpg`
+  - mauritius — `https://www.pacificholidaysinc.com/assets/images/Destinations/Africa/Mauritius/1275%20-%20rsz_11mtpa-campaign-images-sceneries-0061%20(3).jpg`
+  - medan — `https://images.trvl-media.com/place/2263/2a17c43f-55e9-4c9c-ad0a-94ff80ffcdc8.jpg?impolicy=fcrop&w=1040&h=580&q=mediumHigh`
+  - medellin — `https://cdn.colombia.com/sdi/2023/03/18/ciudadano-canadiense-se-suicido-en-hotel-de-medellin-1128476.jpg`
+  - melbourne — `https://cdn.turkishairlines.com/m/50ca35dccb22565/original/Travel-Guide-of-Melbourne-via-Turkish-Airlines.jpg`
+  - mendoza — `https://images.ctfassets.net/rc3dlxapnu6k/16WaoVju1UK6RAjc7mMofk/777f80dc4020b89909692433d282a580/Argentine_Mendoza.jpg`
+  - merzouga — `https://moroccobridge.com/sahara-collection/click-exc-178.jpg`
+  - meteora — `https://images.musement.com/cover/0161/52/thumb_16051371_cover_header.jpg`
+  - mexico-city — `https://mapvx.com/wp-content/uploads/2024/04/Mexico-City-Dark.png`
+  - miami — `https://wcschedule.net//assets/images/host-cities/c12-miami.webp`
+  - milan — `https://bobbore.it/ricerca/foto.aspx?idfoto=2117b779-978d-47c0-b5d2-d0d0dce397ce`
+  - milford-sound — `https://www.myairtrips.com/assets/images/destinations/new-zealand.jpg`
+  - mombasa — `https://www.tourcompass.se/wp-content/uploads/2026/04/d7-9c-fort-jesus-mombasa-2.webp`
+  - mont-saint-michel — `https://static.displate.com/1200x857/displate/2019-06-30/8a188e33a6a4e5f964c5f3efea4ec6be_705cbc7b5f9bb5d6525ce84fe5669369.webp`
+  - monteverde — `https://mapachetours.com/wp-content/uploads/2025/07/Monteverde-scaled-1.webp`
+  - montevideo — `https://wr.content4travel.com/um24/img/Montevideo_3_09caf850bd.jpg?source=etr&width=1200&imgTag=1`
+  - montreal — `https://worldtravelerclub.com/wp-content/uploads/2022/10/montreal-canada-3692862_960_720.jpg`
+  - moscow — `https://clubs.london.edu/upload/clubs/2017/banner_image_upload_119961_moskva7_0_1113143654_crop.jpg`
+  - mount-fuji — `https://media.quizwhizzer.com/cdn-cgi/image/width=3840,quality=75,format=auto/https://media.quizwhizzer.com/uploads/1563803684207-Fuji-1.jpg`
+  - mumbai — `https://www.wewanderwhy.com/wp-content/uploads/2023/07/sid-saxena-tsXADt9ldio-unsplash-2.jpg`
+  - munich — `https://hoover-s3-website.s3.us-west-2.amazonaws.com/s3fs-public/styles/700x480/public/research/images/186365944.jpg?itok=3xPYUsSi`
+  - mykonos — `https://i.content4travel.com/cms/img/u/desktop/se/adbcru6_5.jpg?version=240828-10`
+  - nagoya — `https://d3g2yh83to8qa2.cloudfront.net/wp-content/uploads/1/2021/12/14035350/explore-japan-nagoya-1600x540.jpg`
+  - nairobi — `https://www.dailynewsfortravelers.com/wp-content/uploads/2026/05/nairobi-768x512.jpg`
+  - naples — `https://www.paesana.com/hubfs/Blog/Naples-Italy.jpg`
+  - nara — `https://mzlptftztlgotynhxkjx.supabase.co/storage/v1/object/public/travelguide-images/travelguide/nara.jpg`
+  - neuschwanstein — `https://img.goodfon.com/wallpaper/nbig/c/af/noishvanshtain-zamok-les-gory-germaniia.webp`
+  - new-orleans — `https://d2vbr83hnyiux1.cloudfront.net/image/975050285728/image_24o61uvqrl31f2el5u4injet5t/-FWEBP`
+  - new-york — `https://www.GuideoftheWorld.net/images/united-states/united_states_new_york.jpg`
+  - niagara-falls — `https://assets.simpleviewinc.com/simpleview/image/upload/c_limit,h_1200,q_75,w_1200/v1/clients/niagaraon/the_falls_1920x1080_3efdd818-305a-423c-ad7f-03f2c14e76a2.jpg`
+  - nice — `https://careers.planisware.com/hubfs/COUNTRIES/planisware-nice.jpg`
+  - nikko — `https://www.responsiblevacation.com/ImagesClient/dtg-cr5300-japan-nikko-temple-religion-architecture.jpg`
+  - nosy-be — `https://cpmagazine.online/wp-content/uploads/2025/04/nosy-be_edf15e153752_1200x800.jpg`
+  - okavango — `https://t4t.com.br/wp-content/uploads/2025/08/okavango-delta-botswana-2025-03-18-14-51-36-utc-689a45be8d028.webp`
+  - okinawa — `https://visitokinawajapan.com/wp-content/uploads/2022/10/st984_kv_aka-island-port-okinawa.webp`
+  - osaka — `https://viaje-japon-2027.labeduinatravel.com//assets/img/dotonbori.jpg`
+  - oslo — `https://media.nomadicmatt.com/2024/oslothings21.jpg`
+  - oxford — `https://www.travel365.it/f/oxford-high-street.jpg.webp`
+  - pamukkale — `https://travelata.ru/blog/wp-content/uploads/2025/07/2-Pamukkale.jpg`
+  - paro — `https://frontlineglobal.io/wp-content/uploads/2025/05/Bhutan-Nest-Monastery-Tigers-Nest.webp`
+  - penang — `https://tourscanner.com/images/2023/08/things-to-do-in-Penang.jpg/w1440`
+  - perth — `https://res.klook.com/image/upload/activities/g0omayiaopb7viu5jk9m.jpg`
+  - petra — `https://touristjourney.com/wp-content/uploads/2020/03/Petra-1-Day-Tour-from-Tel-Aviv-and-Jerusalem-The-Treasury-scaled.jpg`
+  - phuket — `https://inondv.ru/storage/pois/thailand/beach/kata-beach/featured/img_83100.jpg`
+  - plitvice — `https://www.transfermatecroatia.com/wp-content/uploads/2019/08/PLITVICE.jpg`
+  - porto — `https://tprofileapp.blob.core.windows.net/content/Regions/207_Porto/GALLERY_397250_porto_1.jpg`
+  - prague — `https://cdn.praguecitytourism.city/2024/06/19133736/vaclavske-namesti.jpg`
+  - quebec-city — `https://travel.destinationcanada.com/_next/image?url=https%3A%2F%2Fadmin.destinationcanada.com%2Fsites%2Fdefault%2Ffiles%2F2023-06%2FQC-Chateau-Frontenac_hero.jpg&w=1920&q=75`
+  - quito — `https://firebasestorage.googleapis.com/v0/b/travel-web-app-1.appspot.com/o/flamelink%2Fmedia%2FQuito%20ec.jpg?alt=media&token=6e61589f-101c-4411-b5b6-78d689f5e27c`
+  - reykjavik — `https://images.ctfassets.net/a68ipajj4t9l/5Hdz6cw8JadwWGZ0BbQh0a/25d18526ce63d85b89ed82c434c4367c/RE05-Reykjavik_Panorama2.jpg?w=1276&h=710&q=60&fm=webp`
+  - riga — `https://rubenhair.lv/storage/app/media/uploaded-files/riga-latvia.jpg`
+  - rome — `https://rome-tourism.org/wp-content/uploads/2023/11/Foro-Romano-AdobeStock_308293969-Yasonya_resized-1-scaled.jpg`
+  - rotorua — `https://www.nzonline.org.nz/wp-content/uploads/2026/01/rotorua-new-zealand.jpg`
+  - rotterdam — `https://www.cruisingjournal.com/uploads/wp/2025/03/7-Rotterdam-Netherlands-e93a7d-md.webp`
+  - rovaniemi — `https://s-light.tiket.photos/t/01E25EBZS3W0FY9GTG6C42E1SE/rsfit1440960gsm/eventThirdParty/2025/12/12/8f46c3ab-7d8b-4a52-b40b-3055976106d5-1765490026951-8f240f80e67888666541b6e1d9edaf5a.jpg`
+  - saint-petersburg — `https://www.op78.ru/wp-content/uploads/2024/10/KwiDViFi3HI.jpg`
+  - salvador — `https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEh5qDmZI0fepG1Ei8mjn2gfrMdqC2dPIIpYacm5F12HnA7HBKQBWZ0o4PPfAgGCXUZFUs2S-DlGaCFoR9dpwf098y_dd_Q6NiCoHZIyFFcOn53eQylu4nxm_cdyLHz91LQGIXkQchq0jbb2/w1600/Salvador-740379.png`
+  - salzburg — `https://fuutazbsb.filerobot.com/Freigegeben/Festung-Hohensalzburg_Tourismus-Salzburg-GmbH_Guenter-Breitegger.jpeg?gravity=auto&w=1200&h=630&dpr=1&func=crop`
+  - samarkand — `https://www.thediaryofanomad.com/wp-content/uploads/2020/02/registan-samarkand-uzbekistan-2.jpg`
+  - san-francisco — `https://upload.wikimedia.org/wikipedia/commons/thumb/f/f9/San_Francisco_Downtown_Aerial%2C_August_2025.jpg/1280px-San_Francisco_Downtown_Aerial%2C_August_2025.jpg`
+  - santiago — `https://chile.travel/wp-content/uploads/2025/10/ee344792-destinos_santiago-capital_galeria_1-scaled.jpg`
+  - sao-paulo — `https://toursgonewild.com/wp-content/uploads/2020/07/formula-1-sao-paulo-brazil3.jpg`
+  - sapa — `https://cdn.worldota.net/t/1024x768/content/90/c1/90c15483802fdd13b6e87de2a2ec462e2b6a4a81.jpeg`
+  - sapporo — `https://imgcp.aacdn.jp/img-a/1200/auto/global-aaj-front/article/2018/10/5bb43f1b7c45e_5bb43d5194a91_1029049374.jpg`
+  - seattle — `https://sheldonraju.com/wp-content/uploads/2026/08/Seattle-1280x1280-2-1084x574.jpg`
+  - semarang — `https://www.backindo.com/wp-content/uploads/2024/10/lawang-sewu-semarang-2.jpg`
+  - seville — `https://showaroundoriginal.imgix.net/places/ChIJkWK-FBFsEg0RSFb-HGIY8DQ6gryk.jpg?w=1400&h=560&dpr=1&q=60`
+  - shanghai — `https://media.baamboozle.com/uploads/images/937369/23c88b24-659e-465a-b094-40ec3beb90d0.jpeg`
+  - siargao — `https://www.jonnymelon.com/wp-content/uploads/2018/10/cloud-9.jpg`
+  - sicily — `https://www.italie-pruvodce.cz/galerie/taormina/1.jpg`
+  - sigiriya — `https://aroundsrilankadmc.com/assets/img/video/sigiriya.jpg`
+  - sintra — `https://cdn.travelconline.com/images/fit-in/1200x0/filters:quality(75):strip_metadata():format(webp)/https%3A%2F%2Ff.civitatis.com%2Fportugal%2Flisboa%2Fgaleria%2Fbig%2Fcentro-sintra.jpg`
+  - stellenbosch — `https://sommy.wine/blog/images/stellenbosch-wine-guide-overview.webp`
+  - stockholm — `https://www.crystalcruises.com/_next/image?url=https%3A%2F%2Fcdn.crystalcruises.com%2Fimages%2Fscp71evy%2Fproduction%2F9a21f4d17b95a2aa85df2f82aec295ca3e95baa4-6648x4800.jpg&w=3840&q=75`
+  - strasbourg — `https://www.logishotels.com/images/blog/Strasbourg%202.png#joomlaImage://local-images/blog/Strasbourg%202.png?width=1000&height=400`
+  - surabaya — `https://api.otlaat.com/images/mapped_images/city_image/1755323098.jpeg`
+  - sydney — `https://g2u-wp-prod.s3-ap-southeast-2.amazonaws.com/wp-content/uploads/2009/10/Sydney-location-page-1100x621.jpg`
+  - taipei — `https://static.vecteezy.com/ti/fotos-kostenlos/p1/22847057-taipeh-taiwan-okt-09-2017-bekannt-wie-das-taipeh-welt-finanziell-center-ist-ein-wahrzeichen-wolkenkratzer-im-taipeh-taiwan-das-gebaude-war-offiziell-klassifiziert-wie-das-welt-hochste-im-2004-bis-um-2010-kostenlos-foto.jpg`
+  - takayama — `https://hida.travel/img/spots/photos/day-card-size6/1bO4npj3uuQZU2X5kpoLedCyVIqvHEAX5Q945xkb-1719x1146.png`
+  - tallinn — `https://img.goodfon.com/original/1280x768/3/7f/tallinn-estonia-old-town.jpg`
+  - tbilisi — `https://apri.institute/wp-content/uploads/2024/10/Screenshot-2024-10-29-at-13.26.07.webp`
+  - tokyo — `https://pix6.agoda.net/geo/city/5085/1_5085_02.jpg?ca=6&ce=1&s=1920x822`
+  - toronto — `https://gtgc.ca/wp-content/uploads/2023/08/Toronto.jpg`
+  - tromso — `https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Tromso_Troms%C3%B8_Norway_tunliweb_02.jpg/960px-Tromso_Troms%C3%B8_Norway_tunliweb_02.jpg.webp`
+  - tulum — `https://images.musement.com/cover/0167/36/thumb_16635301_cover_header.jpg?q=20&w=1280&auto=format%2Ccompress`
+  - udaipur — `https://vl-prod-static.b-cdn.net/system/images/000/858/869/27667d8e9b567baab9a6da1161518591/original/udaipur.jpg`
+  - ulaanbaatar — `https://wildvoyager.com/wp-content/uploads/2026/06/compressed_Ulaanbaatar-6-1800x1046.webp`
+  - uluru — `https://media1.thrillophilia.com/filestore/ooyns8qi1b3b17ye37l0rzlal20q_Ayers%20Rock-2.jpg`
+  - ushuaia — `https://www.expreso.info/files/styles/expreso_theme_teaser_secundario_desktop/public/2020-02/Argentina_Ushuaia.jpg?itok=BXirTiQW`
+  - utrecht — `https://cdn.techneapp.com//destinations/hero/image/60c465e6-4986-453b-9de8-4f0c7058c563.jpg?height=590&width=1330`
+  - uyuni — `https://wallpapers.com/images/hd/beautiful-clouds-945es5k512l7nu4n.jpg`
+  - valencia — `https://images.musement.com/cover/0001/47/thumb_46796_cover_header.jpeg?&q=60&fit=crop`
+  - valparaiso — `https://i.natgeofe.com/n/031a350d-42fc-412c-a83a-a74f49e63a92/BritishAirways-Valparaiso.jpg`
+  - vancouver — `https://i.pinimg.com/originals/79/66/6c/79666cf3defc81db8a90500b90c6e2d2.jpg`
+  - varanasi — `https://www.railbookers.com/sites/railbookers/files/styles/max_width/public/images/Varanasi-India-1800x600.jpg?itok=AyQmn8uS`
+  - venice — `https://www.unaitalianhospitality.com/_next/image?url=https%3A%2F%2Funacms.ha.servizi.gr-u.it%2Fassets%2F38f07ed6-ea94-43bf-90ff-59a8f4f595af.jpg&w=3840&q=50`
+  - victoria-falls — `https://i.pinimg.com/originals/e7/68/ef/e768efcdabf055161dc64de2cbbfd484.jpg`
+  - vienna — `https://co-op.antiochcollege.edu/wp-content/uploads/2021/12/vienna-austria-VIENNATG0621-1200x800.jpg`
+  - vilnius — `https://www.nrdcompanies.com/app/uploads/2022/09/lithuaniavilnius-2048x1024.jpg`
+  - wanaka — `https://mountainwatch.travel/wp-content/uploads/2020/05/Lake-Wanaka-Aerial-View-Town-SD-scaled-1-1536x1024.jpg`
+  - warsaw — `https://www.staypoland.com/wp-content/uploads/2023/10/warsaw_art.jpg`
+  - washington-dc — `https://www.nationsonline.org/gallery/USA/Washington-DC-National-Mall-Aerial.jpg`
+  - wellington — `https://media.guruwalk.com/7if2z6uscwjww9b3nlq3iffdsnl5`
+  - whistler — `https://endlessturns.com/wp-content/uploads/2025/05/Whistler-Blackcomb-slider-03.webp`
+  - xian — `https://www.xianprivatetour.com/upload/ueditor/image/20251126/Pit-1-01.jpg`
+  - yellowstone — `https://images.surferseo.art/621a5d25-7523-4a3b-92a5-050f73f6693d.png`
+  - yokohama — `https://www.japannakama.co.uk/wp-content/uploads/2025/02/Yokohama.webp`
+  - york — `https://d213hxn09aifwh.cloudfront.net/images/Image-of-York.webp`
+  - yosemite — `https://cdn.getro.com/collections/3931664b-3704-4288-bedc-2703afde4ac9-1781509502`
+  - zanzibar — `https://summertourtravels.com/wp-content/uploads/2022/07/zanzibarw.jpeg`
+  - zion — `https://emersoncollegepolling.com/wp-content/uploads/2022/10/zion-national-park-utah_HERO_TOPUTAH0622-bf3561abc908459abbf22e696c3492d1.jpg.webp`
+  - zurich — `https://assets.airtrfx.com/media-em/tp/Cities-updated/ZHR.jpg?height=500&quality=85&format=auto&opt=true`

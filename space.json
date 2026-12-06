@@ -1,0 +1,9 @@
+{
+  "description": "RANTAU, an editorial worldwide travel discovery platform: a global destination index of 303 places across 115 countries stored in SQLite with FTS5 search, 45 full editorial guides, and a trip planner.",
+  "entry": "client/dist/index.html",
+  "managedCronJobs": [],
+  "name": "RANTAU",
+  "platformVersion": 31,
+  "runtime": "typescript",
+  "slug": "rantau"
+}
